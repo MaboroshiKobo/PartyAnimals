@@ -1,16 +1,18 @@
 package org.maboroshi.partyanimals.command;
 
+import com.mojang.brigadier.Command;
+import com.mojang.brigadier.arguments.StringArgumentType;
+import com.mojang.brigadier.builder.LiteralArgumentBuilder;
+import com.mojang.brigadier.suggestion.SuggestionProvider;
 import io.papermc.paper.command.brigadier.CommandSourceStack;
-import java.util.ArrayList;
+import io.papermc.paper.command.brigadier.Commands;
+import java.util.Collection;
 import java.util.List;
+import java.util.function.Supplier;
+import org.bukkit.Bukkit;
 import org.bukkit.Location;
 import org.bukkit.command.CommandSender;
 import org.bukkit.entity.Player;
-import org.incendo.cloud.annotations.Argument;
-import org.incendo.cloud.annotations.Command;
-import org.incendo.cloud.annotations.Permission;
-import org.incendo.cloud.annotations.suggestion.Suggestions;
-import org.incendo.cloud.context.CommandContext;
 import org.maboroshi.partyanimals.PartyAnimals;
 import org.maboroshi.partyanimals.config.ConfigManager;
 import org.maboroshi.partyanimals.config.objects.SerializableLocation;
@@ -27,29 +29,98 @@ public class PinataCommand {
         this.messageUtils = plugin.getMessageUtils();
     }
 
-    @Suggestions("pinataTemplates")
-    public List<String> suggestPinataTemplates(CommandContext<CommandSourceStack> context, String input) {
-        return new ArrayList<>(config.getPinataConfigs().keySet());
+    public void attachTo(LiteralArgumentBuilder<CommandSourceStack> root) {
+        root.then(Commands.literal("pinata")
+                .then(buildStartOrSpawn("start", "partyanimals.pinata.start"))
+                .then(buildStartOrSpawn("spawn", "partyanimals.pinata.spawn"))
+                .then(Commands.literal("killall")
+                        .requires(src -> src.getSender().hasPermission("partyanimals.pinata.killall"))
+                        .executes(ctx -> {
+                            onKillAll(ctx.getSource());
+                            return Command.SINGLE_SUCCESS;
+                        }))
+                .then(Commands.literal("spawnpoint")
+                        .then(Commands.literal("add")
+                                .requires(src -> src.getSender().hasPermission("partyanimals.pinata.spawnpoint.add"))
+                                .then(Commands.argument("name", StringArgumentType.word())
+                                        .executes(ctx -> {
+                                            onAddSpawnPoint(ctx.getSource(), StringArgumentType.getString(ctx, "name"));
+                                            return Command.SINGLE_SUCCESS;
+                                        })))
+                        .then(Commands.literal("remove")
+                                .requires(src -> src.getSender().hasPermission("partyanimals.pinata.spawnpoint.remove"))
+                                .then(Commands.argument("name", StringArgumentType.word())
+                                        .suggests(suggestSpawnPoints())
+                                        .executes(ctx -> {
+                                            onRemoveSpawnPoint(
+                                                    ctx.getSource(), StringArgumentType.getString(ctx, "name"));
+                                            return Command.SINGLE_SUCCESS;
+                                        })))));
     }
 
-    @Suggestions("spawnPoints")
-    public List<String> suggestSpawnPoints(CommandContext<CommandSourceStack> context, String input) {
-        if (config.getMainConfig().modules.pinata.spawnPoints != null) {
-            return new ArrayList<>(
-                    config.getMainConfig().modules.pinata.spawnPoints.keySet());
+    private LiteralArgumentBuilder<CommandSourceStack> buildStartOrSpawn(String literal, String permission) {
+        boolean isStart = literal.equals("start");
+        return Commands.literal(literal)
+                .requires(src -> src.getSender().hasPermission(permission))
+                .executes(ctx -> runStartOrSpawn(ctx.getSource(), isStart, null, null, null))
+                .then(Commands.argument("template", StringArgumentType.word())
+                        .suggests(suggest(() -> config.getPinataConfigs().keySet()))
+                        .executes(ctx -> runStartOrSpawn(
+                                ctx.getSource(), isStart, StringArgumentType.getString(ctx, "template"), null, null))
+                        .then(Commands.argument("location", StringArgumentType.word())
+                                .suggests(suggestSpawnPoints())
+                                .executes(ctx -> runStartOrSpawn(
+                                        ctx.getSource(),
+                                        isStart,
+                                        StringArgumentType.getString(ctx, "template"),
+                                        StringArgumentType.getString(ctx, "location"),
+                                        null))
+                                .then(Commands.argument("passenger", StringArgumentType.word())
+                                        .suggests(suggestPlayers())
+                                        .executes(ctx -> runStartOrSpawn(
+                                                ctx.getSource(),
+                                                isStart,
+                                                StringArgumentType.getString(ctx, "template"),
+                                                StringArgumentType.getString(ctx, "location"),
+                                                StringArgumentType.getString(ctx, "passenger"))))));
+    }
+
+    private int runStartOrSpawn(
+            CommandSourceStack source, boolean isStart, String template, String location, String passenger) {
+        if (isStart) {
+            onStart(source, template, location, passenger);
+        } else {
+            onSpawn(source, template, location, passenger);
         }
-        return List.of();
+        return Command.SINGLE_SUCCESS;
     }
 
-    @Command("partyanimals pinata start [template] [location] [passenger]")
-    @Command("pa pinata start [template] [location] [passenger]")
-    @Permission("partyanimals.pinata.start")
-    public void onStart(
-            CommandSourceStack source,
-            @Argument(value = "template", suggestions = "pinataTemplates") String templateId,
-            @Argument(value = "location", suggestions = "spawnPoints") String locationName,
-            @Argument(value = "passenger", suggestions = "players") String passengerProfile) {
+    private SuggestionProvider<CommandSourceStack> suggestSpawnPoints() {
+        return suggest(() -> {
+            var spawnPoints = config.getMainConfig().modules.pinata.spawnPoints;
+            return spawnPoints != null ? spawnPoints.keySet() : List.of();
+        });
+    }
 
+    private SuggestionProvider<CommandSourceStack> suggestPlayers() {
+        return suggest(
+                () -> Bukkit.getOnlinePlayers().stream().map(Player::getName).toList());
+    }
+
+    private SuggestionProvider<CommandSourceStack> suggest(Supplier<Collection<String>> supplier) {
+        return (ctx, builder) -> {
+            String remaining = builder.getRemainingLowerCase();
+            Collection<String> values = supplier.get();
+            if (values != null) {
+                values.stream()
+                        .filter(s -> s.toLowerCase().startsWith(remaining))
+                        .forEach(builder::suggest);
+            }
+            return builder.buildFuture();
+        };
+    }
+
+    public void onStart(CommandSourceStack source, String templateId, String locationName, String passengerProfile) {
         String selectedTemplate = (templateId != null && !templateId.isEmpty()) ? templateId : "default";
         Location location = resolveLocation(source, locationName, selectedTemplate, "start");
         if (location == null) return;
@@ -63,15 +134,7 @@ public class PinataCommand {
                         "location", location.getBlockX() + ", " + location.getBlockY() + ", " + location.getBlockZ()));
     }
 
-    @Command("partyanimals pinata spawn [template] [location] [passenger]")
-    @Command("pa pinata spawn [template] [location] [passenger]")
-    @Permission("partyanimals.pinata.spawn")
-    public void onSpawn(
-            CommandSourceStack source,
-            @Argument(value = "template", suggestions = "pinataTemplates") String templateId,
-            @Argument(value = "location", suggestions = "spawnPoints") String locationName,
-            @Argument(value = "passenger", suggestions = "players") String passengerProfile) {
-
+    public void onSpawn(CommandSourceStack source, String templateId, String locationName, String passengerProfile) {
         String selectedTemplate = (templateId != null && !templateId.isEmpty()) ? templateId : "default";
         Location location = resolveLocation(source, locationName, selectedTemplate, "spawn");
         if (location == null) return;
@@ -85,18 +148,12 @@ public class PinataCommand {
                         "location", location.getBlockX() + ", " + location.getBlockY() + ", " + location.getBlockZ()));
     }
 
-    @Command("partyanimals pinata killall")
-    @Command("pa pinata killall")
-    @Permission("partyanimals.pinata.killall")
     public void onKillAll(CommandSourceStack source) {
         plugin.getPinataManager().cleanup();
         messageUtils.send(source.getSender(), "<prefix> <green>Killed all active pinatas.");
     }
 
-    @Command("partyanimals pinata spawnpoint add <name>")
-    @Command("pa pinata spawnpoint add <name>")
-    @Permission("partyanimals.pinata.spawnpoint.add")
-    public void onAddSpawnPoint(CommandSourceStack source, @Argument("name") String locationName) {
+    public void onAddSpawnPoint(CommandSourceStack source, String locationName) {
         if (!(source.getSender() instanceof Player player)) {
             messageUtils.send(source.getSender(), config.getMessageConfig().commands.playerOnly);
             return;
@@ -112,12 +169,7 @@ public class PinataCommand {
                 messageUtils.tag("location", locationName));
     }
 
-    @Command("partyanimals pinata spawnpoint remove <name>")
-    @Command("pa pinata spawnpoint remove <name>")
-    @Permission("partyanimals.pinata.spawnpoint.remove")
-    public void onRemoveSpawnPoint(
-            CommandSourceStack source, @Argument(value = "name", suggestions = "spawnPoints") String locationName) {
-
+    public void onRemoveSpawnPoint(CommandSourceStack source, String locationName) {
         SerializableLocation removed =
                 config.getMainConfig().modules.pinata.spawnPoints.remove(locationName);
 

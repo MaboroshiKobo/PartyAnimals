@@ -1,16 +1,13 @@
 package org.maboroshi.partyanimals;
 
+import com.mojang.brigadier.builder.LiteralArgumentBuilder;
 import io.papermc.paper.command.brigadier.CommandSourceStack;
-import java.util.List;
+import io.papermc.paper.command.brigadier.Commands;
+import io.papermc.paper.plugin.lifecycle.event.types.LifecycleEvents;
 import org.bstats.bukkit.Metrics;
 import org.bukkit.World;
 import org.bukkit.entity.LivingEntity;
 import org.bukkit.plugin.java.JavaPlugin;
-import org.incendo.cloud.annotations.AnnotationParser;
-import org.incendo.cloud.execution.ExecutionCoordinator;
-import org.incendo.cloud.paper.PaperCommandManager;
-import org.incendo.cloud.suggestion.Suggestion;
-import org.incendo.cloud.suggestion.SuggestionProvider;
 import org.maboroshi.partyanimals.api.event.PartyAnimalsReloadEvent;
 import org.maboroshi.partyanimals.command.AdminCommand;
 import org.maboroshi.partyanimals.command.PinataCommand;
@@ -40,7 +37,6 @@ public final class PartyAnimals extends JavaPlugin {
     private EffectHandler effectHandler;
     private ActionHandler actionHandler;
 
-    private PaperCommandManager<CommandSourceStack> commandManager;
     private PinataManager pinataManager;
     private VoteManager voteManager;
 
@@ -80,22 +76,18 @@ public final class PartyAnimals extends JavaPlugin {
 
         getServer().getPluginManager().registerEvents(new PinataListener(this), this);
 
-        this.commandManager = PaperCommandManager.builder()
-                .executionCoordinator(ExecutionCoordinator.simpleCoordinator())
-                .buildOnEnable(this);
+        AdminCommand adminCommand = new AdminCommand(this);
+        PinataCommand pinataCommand = new PinataCommand(this);
+        VoteCommand voteCommand = new VoteCommand(this);
 
-        this.commandManager
-                .parserRegistry()
-                .registerSuggestionProvider(
-                        "players", SuggestionProvider.blocking((ctx, input) -> getServer().getOnlinePlayers().stream()
-                                .map(p -> Suggestion.suggestion(p.getName()))
-                                .toList()));
+        this.getLifecycleManager().registerEventHandler(LifecycleEvents.COMMANDS, event -> {
+            LiteralArgumentBuilder<CommandSourceStack> root = Commands.literal("partyanimals");
+            adminCommand.attachTo(root);
+            pinataCommand.attachTo(root);
+            voteCommand.attachTo(root);
 
-        AnnotationParser<CommandSourceStack> annotationParser =
-                new AnnotationParser<>(commandManager, CommandSourceStack.class);
-
-        List.of(new AdminCommand(this), new PinataCommand(this), new VoteCommand(this))
-                .forEach(annotationParser::parse);
+            event.registrar().register(root.build(), "PartyAnimals main command");
+        });
 
         @SuppressWarnings("unused")
         Metrics metrics = new Metrics(this, 28389);

@@ -1,12 +1,13 @@
 package org.maboroshi.partyanimals.command;
 
+import com.mojang.brigadier.Command;
+import com.mojang.brigadier.builder.LiteralArgumentBuilder;
 import io.papermc.paper.command.brigadier.CommandSourceStack;
+import io.papermc.paper.command.brigadier.Commands;
 import net.kyori.adventure.text.minimessage.MiniMessage;
 import net.kyori.adventure.text.minimessage.tag.resolver.Placeholder;
 import net.kyori.adventure.text.minimessage.tag.resolver.TagResolver;
 import org.bukkit.command.CommandSender;
-import org.incendo.cloud.annotations.Command;
-import org.incendo.cloud.annotations.Permission;
 import org.maboroshi.partyanimals.PartyAnimals;
 import org.maboroshi.partyanimals.config.ConfigManager;
 import org.maboroshi.partyanimals.config.settings.MessageConfig;
@@ -25,12 +26,31 @@ public class AdminCommand {
         this.messageUtils = plugin.getMessageUtils();
     }
 
-    @Command("partyanimals")
-    @Command("partyanimals about")
-    @Command("partyanimals version")
-    @Command("pa")
-    @Command("pa about")
-    @Command("pa version")
+    public void attachTo(LiteralArgumentBuilder<CommandSourceStack> root) {
+        root.executes(ctx -> {
+                    onAbout(ctx.getSource());
+                    return Command.SINGLE_SUCCESS;
+                })
+                .then(Commands.literal("about").executes(ctx -> {
+                    onAbout(ctx.getSource());
+                    return Command.SINGLE_SUCCESS;
+                }))
+                .then(Commands.literal("version").executes(ctx -> {
+                    onAbout(ctx.getSource());
+                    return Command.SINGLE_SUCCESS;
+                }))
+                .then(Commands.literal("reload")
+                        .requires(src -> src.getSender().hasPermission("partyanimals.reload"))
+                        .executes(ctx -> {
+                            onReload(ctx.getSource());
+                            return Command.SINGLE_SUCCESS;
+                        }))
+                .then(Commands.literal("help").executes(ctx -> {
+                    onHelp(ctx.getSource());
+                    return Command.SINGLE_SUCCESS;
+                }));
+    }
+
     public void onAbout(CommandSourceStack source) {
         CommandSender sender = source.getSender();
         MessageConfig msgConfig = config.getMessageConfig();
@@ -46,9 +66,6 @@ public class AdminCommand {
         sender.sendMessage(MINI_MESSAGE.deserialize(msgConfig.commands.about, placeholders));
     }
 
-    @Command("partyanimals reload")
-    @Command("pa reload")
-    @Permission("partyanimals.reload")
     public void onReload(CommandSourceStack source) {
         CommandSender sender = source.getSender();
         MessageConfig msgConfig = config.getMessageConfig();
@@ -62,41 +79,42 @@ public class AdminCommand {
         }
     }
 
-    @Command("partyanimals help")
-    @Command("pa help")
     public void onHelp(CommandSourceStack source) {
         CommandSender sender = source.getSender();
         MessageConfig msgConfig = config.getMessageConfig();
 
         messageUtils.send(sender, msgConfig.help.header);
 
-        sendHelpLine(sender, "pa reload", msgConfig.help.reload, "partyanimals.reload");
+        sendHelpLine(sender, "partyanimals reload", msgConfig.help.reload, "partyanimals.reload");
         sendHelpLine(
                 sender,
-                "pa pinata start [template] [location]",
+                "partyanimals pinata start [template] [location]",
                 msgConfig.help.pinataStart,
                 "partyanimals.pinata.start");
         sendHelpLine(
                 sender,
-                "pa pinata spawn [template] [location]",
+                "partyanimals pinata spawn [template] [location]",
                 msgConfig.help.pinataSpawn,
                 "partyanimals.pinata.spawn");
-        sendHelpLine(sender, "pa pinata killall", msgConfig.help.pinataKillall, "partyanimals.pinata.killall");
+        sendHelpLine(
+                sender, "partyanimals pinata killall", msgConfig.help.pinataKillall, "partyanimals.pinata.killall");
         sendHelpLine(
                 sender,
-                "pa pinata spawnpoint add <name>",
+                "partyanimals pinata spawnpoint add <name>",
                 msgConfig.help.spawnPointAdd,
                 "partyanimals.pinata.spawnpoint.add");
         sendHelpLine(
                 sender,
-                "pa pinata spawnpoint remove <name>",
+                "partyanimals pinata spawnpoint remove <name>",
                 msgConfig.help.spawnPointRemove,
                 "partyanimals.pinata.spawnpoint.remove");
 
-        sendHelpLine(sender, "pa vote check <player>", msgConfig.help.voteCheck, "partyanimals.vote");
-        sendHelpLine(sender, "pa vote <add|remove|set>", msgConfig.help.voteModify, "partyanimals.vote.add");
-        sendHelpLine(sender, "pa vote send <player> [service]", msgConfig.help.voteSend, "partyanimals.vote.send");
-        sendHelpLine(sender, "pa vote migrate <plugin>", msgConfig.help.voteMigrate, "partyanimals.vote.migrate");
+        sendHelpLine(sender, "partyanimals vote check <player>", msgConfig.help.voteCheck, "partyanimals.vote");
+        sendHelpLine(sender, "partyanimals vote <add|remove|set>", msgConfig.help.voteModify, "partyanimals.vote.add");
+        sendHelpLine(
+                sender, "partyanimals vote send <player> [service]", msgConfig.help.voteSend, "partyanimals.vote.send");
+        sendHelpLine(
+                sender, "partyanimals vote migrate <plugin>", msgConfig.help.voteMigrate, "partyanimals.vote.migrate");
     }
 
     private void sendHelpLine(CommandSender sender, String command, String description, String permission) {

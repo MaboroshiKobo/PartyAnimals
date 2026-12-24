@@ -1,12 +1,19 @@
 package org.maboroshi.partyanimals.command;
 
+import com.mojang.brigadier.Command;
+import com.mojang.brigadier.arguments.IntegerArgumentType;
+import com.mojang.brigadier.arguments.StringArgumentType;
+import com.mojang.brigadier.builder.LiteralArgumentBuilder;
+import com.mojang.brigadier.context.CommandContext;
+import com.mojang.brigadier.suggestion.Suggestions;
+import com.mojang.brigadier.suggestion.SuggestionsBuilder;
 import io.papermc.paper.command.brigadier.CommandSourceStack;
+import io.papermc.paper.command.brigadier.Commands;
 import java.util.UUID;
+import java.util.concurrent.CompletableFuture;
 import org.bukkit.Bukkit;
 import org.bukkit.command.CommandSender;
-import org.incendo.cloud.annotations.Argument;
-import org.incendo.cloud.annotations.Command;
-import org.incendo.cloud.annotations.Permission;
+import org.bukkit.entity.Player;
 import org.maboroshi.partyanimals.PartyAnimals;
 import org.maboroshi.partyanimals.config.ConfigManager;
 import org.maboroshi.partyanimals.config.settings.MessageConfig;
@@ -25,11 +32,71 @@ public class VoteCommand {
         this.messageUtils = plugin.getMessageUtils();
     }
 
-    @Command("partyanimals vote check <player>")
-    @Command("pa vote check <player>")
-    @Permission("partyanimals.vote")
-    public void onCheck(
-            CommandSourceStack source, @Argument(value = "player", suggestions = "players") String targetName) {
+    public void attachTo(LiteralArgumentBuilder<CommandSourceStack> root) {
+        root.then(Commands.literal("vote")
+                .then(Commands.literal("check")
+                        .requires(src -> src.getSender().hasPermission("partyanimals.vote"))
+                        .then(Commands.argument("player", StringArgumentType.word())
+                                .suggests(this::suggestPlayers)
+                                .executes(ctx -> {
+                                    onCheck(ctx.getSource(), StringArgumentType.getString(ctx, "player"));
+                                    return Command.SINGLE_SUCCESS;
+                                })))
+                .then(buildModifyNode("add", "partyanimals.vote.add"))
+                .then(buildModifyNode("remove", "partyanimals.vote.remove"))
+                .then(buildModifyNode("set", "partyanimals.vote.set"))
+                .then(Commands.literal("migrate")
+                        .requires(src -> src.getSender().hasPermission("partyanimals.vote.migrate"))
+                        .then(Commands.literal("PinataParty").executes(ctx -> {
+                            onMigrate(ctx.getSource());
+                            return Command.SINGLE_SUCCESS;
+                        })))
+                .then(Commands.literal("send")
+                        .requires(src -> src.getSender().hasPermission("partyanimals.vote.send"))
+                        .then(Commands.argument("player", StringArgumentType.word())
+                                .suggests(this::suggestPlayers)
+                                .executes(ctx -> {
+                                    onSend(ctx.getSource(), StringArgumentType.getString(ctx, "player"), null);
+                                    return Command.SINGLE_SUCCESS;
+                                })
+                                .then(Commands.argument("service", StringArgumentType.greedyString())
+                                        .executes(ctx -> {
+                                            onSend(
+                                                    ctx.getSource(),
+                                                    StringArgumentType.getString(ctx, "player"),
+                                                    StringArgumentType.getString(ctx, "service"));
+                                            return Command.SINGLE_SUCCESS;
+                                        })))));
+    }
+
+    private LiteralArgumentBuilder<CommandSourceStack> buildModifyNode(String action, String permission) {
+        return Commands.literal(action)
+                .requires(src -> src.getSender().hasPermission(permission))
+                .then(Commands.argument("player", StringArgumentType.word())
+                        .suggests(this::suggestPlayers)
+                        .then(Commands.argument("amount", IntegerArgumentType.integer())
+                                .executes(ctx -> {
+                                    handleModify(
+                                            ctx.getSource().getSender(),
+                                            StringArgumentType.getString(ctx, "player"),
+                                            IntegerArgumentType.getInteger(ctx, "amount"),
+                                            action);
+                                    return Command.SINGLE_SUCCESS;
+                                })));
+    }
+
+    private CompletableFuture<Suggestions> suggestPlayers(
+            CommandContext<CommandSourceStack> ctx, SuggestionsBuilder builder) {
+        String remaining = builder.getRemainingLowerCase();
+        for (Player player : Bukkit.getOnlinePlayers()) {
+            if (player.getName().toLowerCase().startsWith(remaining)) {
+                builder.suggest(player.getName());
+            }
+        }
+        return builder.buildFuture();
+    }
+
+    public void onCheck(CommandSourceStack source, String targetName) {
         CommandSender sender = source.getSender();
         MessageConfig msgConfig = config.getMessageConfig();
 
@@ -44,39 +111,6 @@ public class VoteCommand {
         });
     }
 
-    @Command("partyanimals vote add <player> <amount>")
-    @Command("pa vote add <player> <amount>")
-    @Permission("partyanimals.vote.add")
-    public void onAdd(
-            CommandSourceStack source,
-            @Argument(value = "player", suggestions = "players") String targetName,
-            @Argument("amount") int amount) {
-        handleModify(source.getSender(), targetName, amount, "add");
-    }
-
-    @Command("partyanimals vote remove <player> <amount>")
-    @Command("pa vote remove <player> <amount>")
-    @Permission("partyanimals.vote.remove")
-    public void onRemove(
-            CommandSourceStack source,
-            @Argument(value = "player", suggestions = "players") String targetName,
-            @Argument("amount") int amount) {
-        handleModify(source.getSender(), targetName, amount, "remove");
-    }
-
-    @Command("partyanimals vote set <player> <amount>")
-    @Command("pa vote set <player> <amount>")
-    @Permission("partyanimals.vote.set")
-    public void onSet(
-            CommandSourceStack source,
-            @Argument(value = "player", suggestions = "players") String targetName,
-            @Argument("amount") int amount) {
-        handleModify(source.getSender(), targetName, amount, "set");
-    }
-
-    @Command("partyanimals vote migrate PinataParty")
-    @Command("pa vote migrate PinataParty")
-    @Permission("partyanimals.vote.migrate")
     public void onMigrate(CommandSourceStack source) {
         CommandSender sender = source.getSender();
         MessageConfig msgConfig = config.getMessageConfig();
@@ -86,13 +120,7 @@ public class VoteCommand {
         messageUtils.send(sender, msgConfig.vote.migrateFinish);
     }
 
-    @Command("partyanimals vote send <player> [service]")
-    @Command("pa vote send <player> [service]")
-    @Permission("partyanimals.vote.send")
-    public void onSend(
-            CommandSourceStack source,
-            @Argument(value = "player", suggestions = "players") String targetName,
-            @Argument("service") String[] serviceArgs) {
+    public void onSend(CommandSourceStack source, String targetName, String service) {
         MessageConfig msgConfig = config.getMessageConfig();
 
         if (!Bukkit.getPluginManager().isPluginEnabled("Votifier")) {
@@ -100,9 +128,7 @@ public class VoteCommand {
             return;
         }
 
-        String serviceName =
-                (serviceArgs != null && serviceArgs.length > 0) ? String.join(" ", serviceArgs) : "FakeService";
-
+        String serviceName = (service != null && !service.isBlank()) ? service : "FakeService";
         VotifierHook.sendVote(source.getSender(), targetName, serviceName, messageUtils);
     }
 
