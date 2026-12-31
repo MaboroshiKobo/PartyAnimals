@@ -175,7 +175,9 @@ public class PinataFactory {
         livingEntity.setMaximumNoDamageTicks(0);
         livingEntity.setSilent(true);
         livingEntity.setInvulnerable(false);
-        livingEntity.setRemoveWhenFarAway(false);
+        if (livingEntity instanceof Mob mob) {
+            mob.setPersistenceRequired(true);
+        }
         livingEntity.setMaximumAir(100000);
         livingEntity.setRemainingAir(100000);
 
@@ -284,7 +286,7 @@ public class PinataFactory {
                         man.setImmovable(false);
                         man.setSilent(true);
                         man.setInvulnerable(false);
-                        man.setRemoveWhenFarAway(false);
+                        man.setPersistent(true);
                         man.setDescription(null);
 
                         var playerProfile = Bukkit.createProfile(profileName);

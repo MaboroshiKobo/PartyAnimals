@@ -7,7 +7,6 @@ import de.exlll.configlib.YamlConfigurations;
 import java.io.File;
 import java.nio.file.Path;
 import java.util.Map;
-import org.maboroshi.partyanimals.PartyAnimals;
 import org.maboroshi.partyanimals.config.settings.MainConfig;
 import org.maboroshi.partyanimals.config.settings.MainConfig.MainConfiguration;
 import org.maboroshi.partyanimals.config.settings.MessageConfig;
@@ -17,7 +16,6 @@ import org.maboroshi.partyanimals.util.Log;
 
 public class ConfigManager {
     private final File dataFolder;
-    private final PartyAnimals plugin;
 
     private MainConfiguration mainConfig;
     private Map<String, PinataConfiguration> pinataConfigs;
@@ -27,9 +25,8 @@ public class ConfigManager {
             .setNameFormatter(NameFormatters.LOWER_KEBAB_CASE)
             .build();
 
-    public ConfigManager(PartyAnimals plugin, File dataFolder) {
+    public ConfigManager(File dataFolder) {
         this.dataFolder = dataFolder;
-        this.plugin = plugin;
         this.pinataConfigs = new java.util.HashMap<>();
     }
 
