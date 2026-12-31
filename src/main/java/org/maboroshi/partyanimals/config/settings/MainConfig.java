@@ -1,16 +1,13 @@
 package org.maboroshi.partyanimals.config.settings;
 
 import de.exlll.configlib.Comment;
-import de.exlll.configlib.ConfigLib;
 import de.exlll.configlib.Configuration;
-import de.exlll.configlib.NameFormatters;
-import de.exlll.configlib.YamlConfigurationProperties;
 import de.exlll.configlib.YamlConfigurations;
-import java.io.File;
 import java.nio.file.Path;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+import org.maboroshi.partyanimals.config.ConfigManager;
 import org.maboroshi.partyanimals.config.objects.CommandAction;
 import org.maboroshi.partyanimals.config.objects.SerializableLocation;
 import org.maboroshi.partyanimals.config.objects.effects.EffectGroup;
@@ -18,12 +15,9 @@ import org.maboroshi.partyanimals.config.objects.effects.SoundEffect;
 
 public final class MainConfig {
 
-    public static MainConfiguration load(File dataFolder) {
-        YamlConfigurationProperties properties = ConfigLib.BUKKIT_DEFAULT_PROPERTIES.toBuilder()
-                .setNameFormatter(NameFormatters.LOWER_KEBAB_CASE)
-                .build();
-        Path configFile = new File(dataFolder, "config.yml").toPath();
-        return YamlConfigurations.update(configFile, MainConfiguration.class, properties);
+    public static MainConfiguration load(Path dataPath) {
+        Path configFile = dataPath.resolve("config.yml");
+        return YamlConfigurations.update(configFile, MainConfiguration.class, ConfigManager.PROPERTIES);
     }
 
     @Configuration

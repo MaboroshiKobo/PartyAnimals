@@ -1,6 +1,9 @@
 package org.maboroshi.partyanimals.hook.migration;
 
-import java.io.File;
+import java.io.IOException;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.nio.file.StandardCopyOption;
 import java.sql.Connection;
 import java.sql.PreparedStatement;
 import java.sql.SQLException;
@@ -17,13 +20,13 @@ public class PinataPartyMigration {
     }
 
     public void migrate() {
-        File legacyFile = new File(plugin.getDataFolder(), "data.yml");
-        if (!legacyFile.exists()) {
+        Path legacyFile = plugin.getDataPath().resolve("data.yml");
+        if (Files.notExists(legacyFile)) {
             Log.error("Migration failed: data.yml not found in plugin folder.");
             return;
         }
 
-        YamlConfiguration oldData = YamlConfiguration.loadConfiguration(legacyFile);
+        YamlConfiguration oldData = YamlConfiguration.loadConfiguration(legacyFile.toFile());
         ConfigurationSection section = oldData.getConfigurationSection("player-votes");
 
         if (section == null || section.getKeys(false).isEmpty()) {
@@ -63,7 +66,11 @@ public class PinataPartyMigration {
             return;
         }
 
-        File backup = new File(plugin.getDataFolder(), "data.yml.converted");
-        legacyFile.renameTo(backup);
+        Path backup = plugin.getDataPath().resolve("data.yml.converted");
+        try {
+            Files.move(legacyFile, backup, StandardCopyOption.REPLACE_EXISTING);
+        } catch (IOException e) {
+            Log.warn("Migration completed, but failed to rename data.yml: " + e.getMessage());
+        }
     }
 }

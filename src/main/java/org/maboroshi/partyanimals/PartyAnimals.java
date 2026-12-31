@@ -47,7 +47,7 @@ public final class PartyAnimals extends JavaPlugin {
     public void onEnable() {
         plugin = this;
         NamespacedKeys.load(this);
-        this.configManager = new ConfigManager(getDataFolder());
+        this.configManager = new ConfigManager(getDataPath());
 
         Log.init(
                 getComponentLogger(),

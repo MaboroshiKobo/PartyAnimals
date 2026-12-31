@@ -1,10 +1,15 @@
 package org.maboroshi.partyanimals.listener;
 
 import com.destroystokyo.paper.event.entity.EntityAddToWorldEvent;
+import io.papermc.paper.registry.RegistryAccess;
+import io.papermc.paper.registry.RegistryKey;
+import java.util.Locale;
 import org.bukkit.Location;
 import org.bukkit.Material;
+import org.bukkit.NamespacedKey;
 import org.bukkit.entity.LivingEntity;
 import org.bukkit.entity.Player;
+import org.bukkit.inventory.ItemType;
 import org.bukkit.event.EventHandler;
 import org.bukkit.event.EventPriority;
 import org.bukkit.event.Listener;
@@ -276,11 +281,18 @@ public class PinataListener implements Listener {
         }
 
         Material heldMaterial = player.getInventory().getItemInMainHand().getType();
+        ItemType heldItem = heldMaterial.asItemType();
         boolean isAllowed = false;
 
+        var itemRegistry = RegistryAccess.registryAccess().getRegistry(RegistryKey.ITEM);
         for (String configName : allowedItems.materialNames) {
-            Material targetMaterial = Material.matchMaterial(configName);
-            if (targetMaterial != null && targetMaterial == heldMaterial) {
+            NamespacedKey key = NamespacedKey.fromString(configName.toLowerCase(Locale.ROOT));
+            ItemType targetItem = key != null ? itemRegistry.get(key) : null;
+            if (targetItem == null) {
+                Log.warn("Invalid item type '" + configName + "' in allowed-items config.");
+                continue;
+            }
+            if (targetItem.equals(heldItem)) {
                 isAllowed = true;
                 break;
             }

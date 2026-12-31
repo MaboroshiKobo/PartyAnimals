@@ -1,7 +1,11 @@
 package org.maboroshi.partyanimals.handler;
 
+import io.papermc.paper.registry.RegistryAccess;
+import io.papermc.paper.registry.RegistryKey;
+import java.util.Locale;
 import org.bukkit.Bukkit;
 import org.bukkit.Location;
+import org.bukkit.NamespacedKey;
 import org.bukkit.Particle;
 import org.bukkit.entity.Player;
 import org.maboroshi.partyanimals.config.objects.effects.EffectGroup;
@@ -50,25 +54,28 @@ public class EffectHandler {
         String particleType = particleData.type;
         if (particleType == null || particleType.isEmpty()) return;
 
-        try {
-            Particle particle = Particle.valueOf(particleType.toUpperCase());
-
-            double speed = particleData.speed;
-            double offX = 0.5;
-            double offY = 0.5;
-            double offZ = 0.5;
-
-            if (particleData.offset != null) {
-                offX = particleData.offset.x;
-                offY = particleData.offset.y;
-                offZ = particleData.offset.z;
-            }
-
-            location.getWorld()
-                    .spawnParticle(
-                            particle, location.clone().add(0, 1.0, 0), particleData.count, offX, offY, offZ, speed);
-        } catch (IllegalArgumentException e) {
+        NamespacedKey particleKey = NamespacedKey.fromString(particleType.toLowerCase(Locale.ROOT));
+        Particle particle = particleKey != null
+                ? RegistryAccess.registryAccess().getRegistry(RegistryKey.PARTICLE_TYPE).get(particleKey)
+                : null;
+        if (particle == null) {
             Log.error("Invalid particle type in config: " + particleType);
+            return;
         }
+
+        double speed = particleData.speed;
+        double offX = 0.5;
+        double offY = 0.5;
+        double offZ = 0.5;
+
+        if (particleData.offset != null) {
+            offX = particleData.offset.x;
+            offY = particleData.offset.y;
+            offZ = particleData.offset.z;
+        }
+
+        location.getWorld()
+                .spawnParticle(
+                        particle, location.clone().add(0, 1.0, 0), particleData.count, offX, offY, offZ, speed);
     }
 }

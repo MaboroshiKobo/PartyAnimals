@@ -1,12 +1,9 @@
 package org.maboroshi.partyanimals.config.settings;
 
 import de.exlll.configlib.Comment;
-import de.exlll.configlib.ConfigLib;
 import de.exlll.configlib.Configuration;
-import de.exlll.configlib.NameFormatters;
-import de.exlll.configlib.YamlConfigurationProperties;
 import de.exlll.configlib.YamlConfigurations;
-import java.io.File;
+import java.nio.file.Path;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
@@ -14,6 +11,7 @@ import java.util.Set;
 import net.kyori.adventure.bossbar.BossBar;
 import org.bukkit.entity.Display;
 import org.bukkit.entity.TextDisplay.TextAlignment;
+import org.maboroshi.partyanimals.config.ConfigManager;
 import org.maboroshi.partyanimals.config.objects.CommandAction;
 import org.maboroshi.partyanimals.config.objects.NameTagSettings;
 import org.maboroshi.partyanimals.config.objects.NameTagSettings.BackgroundSettings;
@@ -27,11 +25,8 @@ import org.maboroshi.partyanimals.config.objects.effects.SoundEffect;
 
 public final class PinataConfig {
 
-    public static PinataConfiguration load(File pinataFile) {
-        YamlConfigurationProperties properties = ConfigLib.BUKKIT_DEFAULT_PROPERTIES.toBuilder()
-                .setNameFormatter(NameFormatters.LOWER_KEBAB_CASE)
-                .build();
-        return YamlConfigurations.update(pinataFile.toPath(), PinataConfiguration.class, properties);
+    public static PinataConfiguration load(Path pinataFile) {
+        return YamlConfigurations.update(pinataFile, PinataConfiguration.class, ConfigManager.PROPERTIES);
     }
 
     @Configuration

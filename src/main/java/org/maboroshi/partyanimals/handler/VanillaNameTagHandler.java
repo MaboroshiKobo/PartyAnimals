@@ -58,7 +58,10 @@ public class VanillaNameTagHandler {
         TextDisplay nameTag = (TextDisplay) location.getWorld().spawnEntity(location, EntityType.TEXT_DISPLAY);
 
         nameTag.setPersistent(false);
-        nameTag.text(buildNameTagComponent(pinata, pinataConfig, getCurrentTimerString(pinata, pinataConfig)));
+        nameTag.text(buildNameTagComponent(
+                pinata,
+                pinataConfig,
+                MessageUtils.formatRemainingTimer(pinata, pinataConfig, NamespacedKeys.PINATA_SPAWN_TIME)));
         nameTag.setAlignment(pinataConfig.appearance.nameTag.textAlignment);
         nameTag.setDefaultBackground(false);
 
@@ -159,8 +162,9 @@ public class VanillaNameTagHandler {
     }
 
     private void updateText(LivingEntity livingEntity, TextDisplay nameTag, PinataConfiguration pinataConfig) {
-        nameTag.text(
-                buildNameTagComponent(livingEntity, pinataConfig, getCurrentTimerString(livingEntity, pinataConfig)));
+        String timer =
+                MessageUtils.formatRemainingTimer(livingEntity, pinataConfig, NamespacedKeys.PINATA_SPAWN_TIME);
+        nameTag.text(buildNameTagComponent(livingEntity, pinataConfig, timer));
     }
 
     private Component buildNameTagComponent(
@@ -174,19 +178,5 @@ public class VanillaNameTagHandler {
             }
         }
         return Component.join(JoinConfiguration.newlines(), components);
-    }
-
-    private String getCurrentTimerString(LivingEntity livingEntity, PinataConfiguration pinataConfig) {
-        String timeStr = "∞";
-        if (pinataConfig.timer.timeout.enabled && pinataConfig.timer.timeout.duration > 0) {
-            long spawnTime = livingEntity
-                    .getPersistentDataContainer()
-                    .getOrDefault(
-                            NamespacedKeys.PINATA_SPAWN_TIME, PersistentDataType.LONG, System.currentTimeMillis());
-            int totalTimeout = pinataConfig.timer.timeout.duration;
-            int remaining = Math.max(0, totalTimeout - (int) ((System.currentTimeMillis() - spawnTime) / 1000));
-            timeStr = String.format("%02d:%02d", remaining / 60, remaining % 60);
-        }
-        return timeStr;
     }
 }

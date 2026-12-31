@@ -4,6 +4,7 @@ import com.destroystokyo.paper.entity.ai.Goal;
 import com.destroystokyo.paper.entity.ai.GoalKey;
 import com.destroystokyo.paper.entity.ai.GoalType;
 import java.util.EnumSet;
+import java.util.concurrent.ThreadLocalRandom;
 import org.bukkit.GameMode;
 import org.bukkit.Location;
 import org.bukkit.NamespacedKey;
@@ -70,10 +71,10 @@ public class PinataFleeGoal implements Goal<Mob> {
             return;
         }
         runAway();
-        if (Math.random() < 0.3) {
+        if (ThreadLocalRandom.current().nextDouble() < 0.3) {
             pauseCooldown = 0;
         } else {
-            pauseCooldown = 2 + (int) (Math.random() * 5);
+            pauseCooldown = 2 + ThreadLocalRandom.current().nextInt(5);
         }
     }
 
@@ -99,7 +100,7 @@ public class PinataFleeGoal implements Goal<Mob> {
             direction.normalize();
         }
 
-        double distance = 4 + (Math.random() * 3);
+        double distance = 4 + (ThreadLocalRandom.current().nextDouble() * 3);
         int targetX = mobLoc.getBlockX() + (int) (direction.getX() * distance);
         int targetZ = mobLoc.getBlockZ() + (int) (direction.getZ() * distance);
         int currentY = mobLoc.getBlockY();

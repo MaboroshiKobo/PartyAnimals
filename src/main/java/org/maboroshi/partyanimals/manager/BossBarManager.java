@@ -1,6 +1,7 @@
 package org.maboroshi.partyanimals.manager;
 
 import io.papermc.paper.threadedregions.scheduler.ScheduledTask;
+import java.util.Locale;
 import java.util.Map;
 import java.util.UUID;
 import java.util.concurrent.ConcurrentHashMap;
@@ -15,6 +16,7 @@ import org.bukkit.entity.Player;
 import org.bukkit.persistence.PersistentDataType;
 import org.maboroshi.partyanimals.PartyAnimals;
 import org.maboroshi.partyanimals.config.settings.PinataConfig.PinataConfiguration;
+import org.maboroshi.partyanimals.util.Log;
 import org.maboroshi.partyanimals.util.MessageUtils;
 import org.maboroshi.partyanimals.util.NamespacedKeys;
 
@@ -83,7 +85,7 @@ public class BossBarManager {
         BossBar bossBar = BossBar.bossBar(
                 messageUtils.parse(null, barSettings.text, messageUtils.tag("countdown", totalSeconds)),
                 1.0f,
-                isRainbow ? BossBar.Color.PINK : BossBar.Color.valueOf(barSettings.color),
+                isRainbow ? BossBar.Color.PINK : parseBarColor(barSettings.color),
                 barSettings.overlay);
 
         countdownBossBars.put(uuid, bossBar);
@@ -132,22 +134,14 @@ public class BossBarManager {
             LivingEntity pinata, int health, int maxHealth, int timeout, PinataConfiguration pinataConfig) {
         if (!pinataConfig.health.bar.enabled) return;
 
-        String timeStr = "∞";
-        if (pinataConfig.timer.timeout.enabled) {
-            long spawnTime = pinata.getPersistentDataContainer()
-                    .getOrDefault(
-                            NamespacedKeys.PINATA_SPAWN_TIME, PersistentDataType.LONG, System.currentTimeMillis());
-            int totalTimeout = pinataConfig.timer.timeout.duration;
-            int remaining = Math.max(0, totalTimeout - (int) ((System.currentTimeMillis() - spawnTime) / 1000));
-            timeStr = formatTime(remaining, pinataConfig);
-        }
+        String timeStr = MessageUtils.formatRemainingTimer(pinata, pinataConfig, NamespacedKeys.PINATA_SPAWN_TIME);
 
         String rawMsg = pinataConfig.health.bar.text;
         Component barName = messageUtils.parse(
                 null, rawMsg, messageUtils.getPinataTags(pinata), messageUtils.tag("timer", timeStr));
 
         BossBar bossBar = BossBar.bossBar(
-                barName, 1.0f, BossBar.Color.valueOf(pinataConfig.health.bar.color), pinataConfig.health.bar.overlay);
+                barName, 1.0f, parseBarColor(pinataConfig.health.bar.color), pinataConfig.health.bar.overlay);
 
         pinataBossBars.put(pinata.getUniqueId(), bossBar);
         updateViewerList(bossBar, pinataConfig.health.bar.global, pinata.getWorld());
@@ -176,14 +170,7 @@ public class BossBarManager {
         float progress = Math.max(0.0f, Math.min(1.0f, (float) currentHealth / maxHealth));
         bossBar.progress(progress);
 
-        String timeStr = "∞";
-        if (pinataConfig.timer.timeout.enabled) {
-            long spawnTime = pinata.getPersistentDataContainer()
-                    .getOrDefault(spawnTimeKey, PersistentDataType.LONG, System.currentTimeMillis());
-            int totalTimeout = pinataConfig.timer.timeout.duration;
-            int remaining = Math.max(0, totalTimeout - (int) ((System.currentTimeMillis() - spawnTime) / 1000));
-            timeStr = formatTime(remaining, pinataConfig);
-        }
+        String timeStr = MessageUtils.formatRemainingTimer(pinata, pinataConfig, spawnTimeKey);
 
         bossBar.name(messageUtils.parse(
                 null,
@@ -260,8 +247,13 @@ public class BossBarManager {
         }
     }
 
-    private String formatTime(int seconds, PinataConfiguration pinataConfig) {
-        if (!pinataConfig.timer.timeout.enabled || seconds <= 0) return "∞";
-        return String.format("%02d:%02d", seconds / 60, seconds % 60);
+    private BossBar.Color parseBarColor(String colorName) {
+        if (colorName == null || colorName.isEmpty()) return BossBar.Color.PINK;
+        try {
+            return BossBar.Color.valueOf(colorName.toUpperCase(Locale.ROOT));
+        } catch (IllegalArgumentException e) {
+            Log.warn("Invalid boss bar color '" + colorName + "'. Defaulting to PINK.");
+            return BossBar.Color.PINK;
+        }
     }
 }

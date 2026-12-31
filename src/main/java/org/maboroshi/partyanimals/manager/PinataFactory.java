@@ -1,11 +1,15 @@
 package org.maboroshi.partyanimals.manager;
 
 import de.tr7zw.changeme.nbtapi.NBT;
+import io.papermc.paper.registry.RegistryAccess;
+import io.papermc.paper.registry.RegistryKey;
+import java.util.Locale;
 import java.util.Map;
 import java.util.concurrent.ThreadLocalRandom;
 import net.kyori.adventure.text.format.NamedTextColor;
 import org.bukkit.Bukkit;
 import org.bukkit.Location;
+import org.bukkit.NamespacedKey;
 import org.bukkit.attribute.Attribute;
 import org.bukkit.entity.EntityType;
 import org.bukkit.entity.LivingEntity;
@@ -72,10 +76,11 @@ public class PinataFactory {
         } else {
             chosenType = variant.types.get(ThreadLocalRandom.current().nextInt(variant.types.size()));
         }
-        EntityType type;
-        try {
-            type = EntityType.valueOf(chosenType);
-        } catch (IllegalArgumentException e) {
+        NamespacedKey typeKey = NamespacedKey.fromString(chosenType.toLowerCase(Locale.ROOT));
+        EntityType type = typeKey != null
+                ? RegistryAccess.registryAccess().getRegistry(RegistryKey.ENTITY_TYPE).get(typeKey)
+                : null;
+        if (type == null) {
             Log.warn("Invalid entity type '" + chosenType + "' in template " + templateId + ". Defaulting to LLAMA.");
             type = EntityType.LLAMA;
         }

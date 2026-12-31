@@ -6,7 +6,6 @@ import java.util.List;
 import net.kyori.adventure.text.Component;
 import net.kyori.adventure.text.JoinConfiguration;
 import org.bukkit.entity.LivingEntity;
-import org.bukkit.persistence.PersistentDataType;
 import org.joml.Vector3f;
 import org.maboroshi.partyanimals.PartyAnimals;
 import org.maboroshi.partyanimals.config.settings.PinataConfig.PinataConfiguration;
@@ -106,8 +105,9 @@ public class ModelEngineNameTagHandler {
     }
 
     private void updateNameTagText(NameTag nameTag, LivingEntity livingEntity, PinataConfiguration pinataConfig) {
-        nameTag.setComponent(
-                buildNameTagComponent(livingEntity, pinataConfig, getCurrentTimerString(livingEntity, pinataConfig)));
+        String timer =
+                MessageUtils.formatRemainingTimer(livingEntity, pinataConfig, NamespacedKeys.PINATA_SPAWN_TIME);
+        nameTag.setComponent(buildNameTagComponent(livingEntity, pinataConfig, timer));
     }
 
     private int toArgbInt(int alpha, int red, int green, int blue) {
@@ -125,19 +125,5 @@ public class ModelEngineNameTagHandler {
             }
         }
         return Component.join(JoinConfiguration.newlines(), components);
-    }
-
-    private String getCurrentTimerString(LivingEntity livingEntity, PinataConfiguration pinataConfig) {
-        String timeStr = "∞";
-        if (pinataConfig.timer.timeout.enabled && pinataConfig.timer.timeout.duration > 0) {
-            long spawnTime = livingEntity
-                    .getPersistentDataContainer()
-                    .getOrDefault(
-                            NamespacedKeys.PINATA_SPAWN_TIME, PersistentDataType.LONG, System.currentTimeMillis());
-            int totalTimeout = pinataConfig.timer.timeout.duration;
-            int remaining = Math.max(0, totalTimeout - (int) ((System.currentTimeMillis() - spawnTime) / 1000));
-            timeStr = String.format("%02d:%02d", remaining / 60, remaining % 60);
-        }
-        return timeStr;
     }
 }

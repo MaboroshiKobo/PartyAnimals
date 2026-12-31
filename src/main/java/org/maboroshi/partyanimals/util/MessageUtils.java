@@ -7,10 +7,12 @@ import net.kyori.adventure.text.minimessage.MiniMessage;
 import net.kyori.adventure.text.minimessage.tag.resolver.Placeholder;
 import net.kyori.adventure.text.minimessage.tag.resolver.TagResolver;
 import org.bukkit.Bukkit;
+import org.bukkit.NamespacedKey;
 import org.bukkit.entity.LivingEntity;
 import org.bukkit.entity.Player;
 import org.bukkit.persistence.PersistentDataType;
 import org.maboroshi.partyanimals.config.ConfigManager;
+import org.maboroshi.partyanimals.config.settings.PinataConfig.PinataConfiguration;
 
 public class MessageUtils {
     private final ConfigManager config;
@@ -96,5 +98,17 @@ public class MessageUtils {
                 .replace("<pinata_health>", String.valueOf(data.health))
                 .replace("<pinata_max_health>", String.valueOf(data.maxHealth))
                 .replace("<pinata_type>", data.type);
+    }
+
+    public static String formatRemainingTimer(
+            LivingEntity pinata, PinataConfiguration pinataConfig, NamespacedKey spawnTimeKey) {
+        if (!pinataConfig.timer.timeout.enabled || pinataConfig.timer.timeout.duration <= 0) {
+            return "∞";
+        }
+        long spawnTime = pinata.getPersistentDataContainer()
+                .getOrDefault(spawnTimeKey, PersistentDataType.LONG, System.currentTimeMillis());
+        int totalTimeout = pinataConfig.timer.timeout.duration;
+        int remaining = Math.max(0, totalTimeout - (int) ((System.currentTimeMillis() - spawnTime) / 1000));
+        return remaining <= 0 ? "∞" : String.format("%02d:%02d", remaining / 60, remaining % 60);
     }
 }

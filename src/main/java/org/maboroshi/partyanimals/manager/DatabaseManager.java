@@ -2,7 +2,6 @@ package org.maboroshi.partyanimals.manager;
 
 import com.zaxxer.hikari.HikariConfig;
 import com.zaxxer.hikari.HikariDataSource;
-import java.io.File;
 import java.nio.charset.StandardCharsets;
 import java.sql.Connection;
 import java.sql.PreparedStatement;
@@ -77,7 +76,8 @@ public class DatabaseManager {
 
         } else {
             config.setDriverClassName("org.sqlite.JDBC");
-            config.setJdbcUrl("jdbc:sqlite:" + new File(plugin.getDataFolder(), "database.db").getAbsolutePath());
+            config.setJdbcUrl(
+                    "jdbc:sqlite:" + plugin.getDataPath().resolve("database.db").toAbsolutePath());
             Log.info("Connecting to SQLite database...");
         }
 
