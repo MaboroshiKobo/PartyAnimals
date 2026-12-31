@@ -13,6 +13,7 @@ import org.maboroshi.partyanimals.config.settings.MainConfig.MainConfiguration;
 import org.maboroshi.partyanimals.config.settings.MessageConfig;
 import org.maboroshi.partyanimals.config.settings.PinataConfig;
 import org.maboroshi.partyanimals.config.settings.PinataConfig.PinataConfiguration;
+import org.maboroshi.partyanimals.util.Log;
 
 public class ConfigManager {
     private final File dataFolder;
@@ -56,10 +57,7 @@ public class ConfigManager {
             for (File file : files) {
                 String fileName = file.getName();
                 if (fileName.contains(" ")) {
-                    plugin.getLogger()
-                            .warning("Pinata config file '"
-                                    + fileName
-                                    + "' contains spaces in its name and will be skipped.");
+                    Log.warn("Pinata config file '" + fileName + "' contains spaces in its name and will be skipped.");
                     continue;
                 }
                 String id = fileName.substring(0, fileName.lastIndexOf('.'));

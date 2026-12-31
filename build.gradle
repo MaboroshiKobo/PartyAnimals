@@ -11,12 +11,9 @@ def getGitHash = { ->
         return System.getenv("GITHUB_SHA").take(6)
     }
     try {
-        def stdout = new ByteArrayOutputStream()
-        exec {
-            commandLine 'git', 'rev-parse', '--short=6'
-            standardOutput = stdout
-        }
-        return stdout.toString().trim()
+        return providers.exec {
+            commandLine 'git', 'rev-parse', '--short=6', 'HEAD'
+        }.standardOutput.asText.get().trim()
     } catch (Exception ignored) {
         return "alpha"
     }

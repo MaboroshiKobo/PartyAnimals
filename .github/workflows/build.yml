@@ -107,7 +107,7 @@ jobs:
           NAME: ${{ needs.build.outputs.resolved-version }}
           VERSION: ${{ needs.build.outputs.resolved-version }}
           DESCRIPTION: ${{ steps.desc.outputs.text }}
-          GAME_VERSIONS: 26.1 26.1.1 26.1.2 26.2 26.3
+          GAME_VERSIONS: 26.1 26.1.1 26.1.2 26.2 26.3 26.4 26.4.1
           MODRINTH_TOKEN: ${{ secrets.MODRINTH_TOKEN }}
           MODRINTH_PROJECT: MwXQJvXK
           MODRINTH_LOADERS: paper purpur

@@ -15,8 +15,7 @@ public class Loader implements PluginLoader {
         resolver.addDependency(new Dependency(new DefaultArtifact("de.exlll:configlib-paper:4.8.1"), null));
         resolver.addDependency(new Dependency(new DefaultArtifact("com.zaxxer:HikariCP:7.1.0"), null));
         resolver.addDependency(new Dependency(new DefaultArtifact("com.mysql:mysql-connector-j:26.10.0"), null));
-        resolver.addDependency(
-                new Dependency(new DefaultArtifact("org.mariadb.jdbc:mariadb-java-client:3.5.10"), null));
+        resolver.addDependency(new Dependency(new DefaultArtifact("org.mariadb.jdbc:mariadb-java-client:4.0.0"), null));
         resolver.addDependency(new Dependency(new DefaultArtifact("de.tr7zw:item-nbt-api:2.16.1"), null));
 
         resolver.addRepository(

@@ -3,6 +3,7 @@ package org.maboroshi.partyanimals.manager;
 import com.zaxxer.hikari.HikariConfig;
 import com.zaxxer.hikari.HikariDataSource;
 import java.io.File;
+import java.nio.charset.StandardCharsets;
 import java.sql.Connection;
 import java.sql.PreparedStatement;
 import java.sql.ResultSet;
@@ -15,6 +16,7 @@ import java.util.List;
 import java.util.UUID;
 import java.util.concurrent.atomic.AtomicInteger;
 import org.bukkit.Bukkit;
+import org.bukkit.OfflinePlayer;
 import org.bukkit.entity.Player;
 import org.maboroshi.partyanimals.PartyAnimals;
 import org.maboroshi.partyanimals.config.settings.MainConfig.DatabaseSettings;
@@ -304,7 +306,10 @@ public class DatabaseManager {
         } catch (Exception ignored) {
         }
 
-        return Bukkit.getOfflinePlayer(playerName).getUniqueId();
+        OfflinePlayer cachedPlayer = Bukkit.getOfflinePlayerIfCached(playerName);
+        if (cachedPlayer != null) return cachedPlayer.getUniqueId();
+
+        return UUID.nameUUIDFromBytes(("OfflinePlayer:" + playerName).getBytes(StandardCharsets.UTF_8));
     }
 
     public void queueRewards(UUID uuid, String command) {

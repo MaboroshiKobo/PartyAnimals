@@ -60,7 +60,7 @@ public final class PartyAnimals extends JavaPlugin {
             configManager.loadMessages();
             this.messageUtils = new MessageUtils(this.configManager);
         } catch (Exception e) {
-            getLogger().severe("Failed to load configuration: " + e.getMessage());
+            Log.error("Failed to load configuration: " + e.getMessage());
             getServer().getPluginManager().disablePlugin(this);
             return;
         }
